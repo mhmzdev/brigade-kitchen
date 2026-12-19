@@ -17,7 +17,8 @@ agents, three skills and one hook in every repo they open. Read `README.md` for 
 | `skills/<name>/SKILL.md` | One skill each, with its scripts in `skills/<name>/scripts/` |
 | `hooks.json` | Lifecycle hooks. Commands run with the plugin root as working directory |
 | `scripts/` | The hook's script and this repo's own check |
-| `docs/` | Notes and decisions about the plugin |
+| `docs/` | The guide (`guide.md`), and notes and decisions about the plugin (`README.md`) |
+| `assets/` | The README banner and the plugin's logo |
 
 ## The check
 

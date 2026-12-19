@@ -4,6 +4,7 @@
   "displayName": "Brigade Kitchen",
   "version": "0.1.0",
   "description": "Run a kitchen brigade of agents on any repo: you talk to the sous chef, it puts line cooks on GitHub issues in their own worktrees and reviews each one before a PR.",
+  "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "Open the kitchen and show me the issues we could cook",
     "Put two line cooks on issues <number> and <number>",
@@ -16,5 +17,12 @@
   "homepage": "https://github.com/mhmzdev/brigade-kitchen",
   "repository": "https://github.com/mhmzdev/brigade-kitchen",
   "license": "MIT",
-  "keywords": ["agents", "subagents", "orchestration", "worktrees", "github", "code-review"]
+  "keywords": [
+    "agents",
+    "subagents",
+    "orchestration",
+    "worktrees",
+    "github",
+    "code-review"
+  ]
 }

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Brigade Kitchen">
+  <rect width="128" height="128" rx="28" fill="#202124"/>
+  <circle cx="44" cy="44" r="16" fill="#4285f4"/>
+  <circle cx="84" cy="44" r="16" fill="#ea4335"/>
+  <circle cx="44" cy="84" r="16" fill="#fbbc04"/>
+  <circle cx="84" cy="84" r="16" fill="#34a853"/>
+  <circle cx="64" cy="64" r="11" fill="#ffffff"/>
+</svg>

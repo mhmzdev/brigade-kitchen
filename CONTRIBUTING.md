@@ -46,6 +46,6 @@ cd <your repo> && agy --agent sous-chef
 
 ## Ideas
 
-The README's [What is left out](README.md#what-is-left-out-and-where-to-start) table lists nine
+The README's [Build on it](README.md#build-on-it) table lists nine
 projects, easiest first. Pick one, open an issue saying you are taking it, and ask there if you
 get stuck.

@@ -1,177 +1,111 @@
-# Brigade Kitchen
+<p align="center">
+  <img src="assets/banner.svg" alt="Brigade Kitchen: you talk to the sous chef, it runs two line cooks and a taster, and you get pull requests" width="100%">
+</p>
 
-A kitchen brigade of agents for [Google Antigravity](https://antigravity.google). You talk to one
-agent, the sous chef. It puts a line cook on each GitHub issue, each in its own git worktree, has a
-taster review every branch, and brings you only the decisions that are yours.
+<p align="center">
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-34a853"></a>
+  <img alt="Antigravity plugin" src="https://img.shields.io/badge/Antigravity-plugin-4285f4">
+  <a href="#build-on-it"><img alt="Contributions welcome" src="https://img.shields.io/badge/contributions-welcome-fbbc04"></a>
+</p>
 
-It is an Antigravity plugin: install it once and it works in any repo, in the Antigravity app or
-the `agy` CLI.
+**You talk to one agent. It runs the rest.** Brigade Kitchen is a plugin for
+[Google Antigravity](https://antigravity.google) that puts one coding agent on each GitHub issue,
+reviews every result, and hands you pull requests.
 
-> **Status: early, and honest about it.** The scripts are tested (`bash scripts/check.sh`). In
-> Antigravity, the plugin has been seen loading, opening the kitchen, starting two cooks in parallel
-> worktrees and carrying a cook's question up to the human. The last step, push and pull request,
-> and a handoff across a restart have not been seen working yet. [docs/README.md](docs/README.md)
-> keeps the full list of what has and has not been observed.
-
-**New here?** Read [The cast](#the-cast) and [How a ticket moves](#how-a-ticket-moves), then
-[Install](#install). Want to build on it? Jump to [What is left out](#what-is-left-out-and-where-to-start).
-
-## The cast
-
-| Who | What it is | What it does |
-|---|---|---|
-| **Head chef** | You | Picks the tickets, decides what nobody has decided, merges |
-| **Sous chef** | `sous-chef`, your main agent | Runs the line. Never edits code |
-| **Line cook** | `line-cook`, a subagent | Builds one issue in its own worktree: plan, build, hand off, open the PR |
-| **Taster** | `taster`, a subagent | Reviews one branch, re-runs the check, returns pass or fail. Read-only |
-
-## How a ticket moves
-
-```
-you ──pick issues──▶ sous chef ──invoke_subagent (Workspace: branch)──▶ line cook
-                         ▲                                                │
-                         │◀──────────── [plan] ───────────────────────────┤
-                         ├───────────── [approved] ──────────────────────▶│  builds, commits locally
-                         │◀──────────── [gate] question ──────────────────┤
-                         ├───────────── [answer] ────────────────────────▶│
-                         │◀──────────── [handoff] branch ─────────────────┤
-                         ├──invoke_subagent──▶ taster ──pass / fail──▶ sous chef
-                         ├───────────── [fix] findings  or  [go] ────────▶│  pushes, opens the PR
-you ◀──PR link────────── │◀──────────── [done] PR URL ────────────────────┘
-```
-
-Nothing is pushed until the taster passes the branch. Nothing is merged by an agent, ever.
-
-## Install
-
-You need `git`, the GitHub CLI (`gh`, signed in) and `python3`.
-
-**With the Antigravity CLI:**
+## Start in a minute
 
 ```bash
 agy plugin install https://github.com/mhmzdev/brigade-kitchen
-# or, from a clone:
-agy plugin install /path/to/brigade-kitchen
+cd your-repo
+agy --agent sous-chef
 ```
 
-**Without the CLI (the app alone):** put the folder where Antigravity looks for plugins.
+Then type three sentences:
 
-```bash
-git clone https://github.com/mhmzdev/brigade-kitchen ~/.gemini/config/plugins/brigade-kitchen
-```
+| You say | It does |
+|---|---|
+| `open the kitchen` | Checks the repo and lists your open issues |
+| `put two cooks on #12 and #15` | Starts two agents, each in its own folder |
+| `close the kitchen` | Clears the work that has merged |
 
-Use `<your repo>/.agents/plugins/brigade-kitchen` instead to enable it for one repo only. The plugin
-takes effect in new conversations.
+You need `git`, `python3`, the GitHub CLI (`gh`) and a repo with open issues and one test command.
+No CLI? See the [guide](docs/guide.md#install).
 
-## Use
+## Who is in the kitchen
 
-1. Open your repo in Antigravity and choose **sous-chef** as the agent: the agent selector in the
-   app, `/agents` in the CLI, or `agy --agent sous-chef` from a terminal.
-2. Say **"open the kitchen"**. It checks the repo is ready, runs your check command once in a fresh
-   worktree of the trunk, and lists the open issues. If the check fails there, it stops before any
-   cook starts.
-3. Tell it which issues to cook. Two at a time is the default.
-4. Answer what it brings you. It ends with pull request links; you review and merge.
-5. Say **"close the kitchen"**. It removes the stations whose work has merged, after you say yes.
-
-Three skills work from any agent as slash commands: `/open-kitchen`, `/close-kitchen` and
-`/kitchen-handoff`.
-
-## Handoff: clearing a session mid-service
-
-The cooks are subagents of one conversation, so a new conversation cannot reach them and knows
-nothing of what was approved or decided. Before you clear or compact, say **"handoff"**:
-
-1. The sous chef tells every building cook to commit its work in progress.
-2. It saves its notes: each ticket's stage and next step, what is waiting on you, what you decided.
-3. In the next session, **"open the kitchen"** prints those notes beside the board as it is now, read
-   fresh from git and GitHub, and the sous chef picks each ticket up from its branch.
-
-The notes are kept inside the repo's `.git` directory, so they are never committed and need no
-`.gitignore` line.
-
-## Stations are worktrees
-
-Each cook is started with `Workspace: branch`, which gives it an isolated git worktree. Its first
-step is a fresh fetch and a new branch from the trunk, named `<issue number>-<slug>`, for example
-`42-sms-unknown-bank`, or your repo's own pattern if its `AGENTS.md` names one (`GH-42-…`).
-
-`/close-kitchen` clears them with one rule: a station goes only when its work has merged (a merged
-PR's head is the branch tip, or the tip is in the trunk through a merge commit), the worktree is
-clean, it is not locked, and no process is inside it. Everything else is kept and the reason
-printed. Branches with any other name are never touched, and neither is the remote.
-
-## The force-push guard
-
-The plugin ships one hook. Before any shell command runs, it checks for a force-push
-(`--force`, `-f`, `--force-with-lease`, `+refspec`). If it finds one, you are asked every time, even
-if you have allowed `git push` before. The agents are told never to force-push; this is the
-backstop.
-
-The hook applies to every conversation while the plugin is enabled, not only the brigade's. Disable
-the plugin (`/plugin disable brigade-kitchen`) if you do not want that.
-
-## What your repo needs
-
-- An `origin` remote on GitHub, and open issues to work on.
-- A check command: one command that says the tree is good (`make check`, `npm test`, …). Name it in
-  your repo's `AGENTS.md`. The preflight guesses one from the Makefile or `package.json` if you have
-  not, and the sous chef asks you if it finds none.
-- A check that passes in a **fresh worktree**, not only in your main checkout. Cooks and tasters work
-  in fresh worktrees, where a local `.venv` or `node_modules` does not exist. If yours needs one,
-  give the command an absolute path, for example `/path/to/repo/.venv/bin/python tests/smoke.py`.
-
-## Layout
-
-```
-plugin.json                      the plugin manifest
-agents/                          sous-chef, line-cook, taster
-skills/open-kitchen/             preflight: is the repo ready, which issues are open
-skills/close-kitchen/            prune the stations that have merged
-skills/kitchen-handoff/          save and read the sous chef's handoff
-hooks.json                       the force-push guard
-scripts/no_force_push.py         the guard's logic
-scripts/check.sh                 the check for this repo itself
-docs/README.md                   what has been seen working, what has not, and the decisions
-```
-
-## What is left out, and where to start
-
-The plugin is small on purpose: three roles, three skills, one hook. Each item below was left out
-so the first version could work. Each one is a self-contained project, and a good first
-contribution. They are ordered from easiest to hardest.
-
-| # | What | Why it matters | Where to start |
+| | Role | Job | Can edit code? |
 |---|---|---|---|
-| 1 | **See the last step work** | Push and pull request after `[go]` has not been observed in Antigravity | Run the kitchen on a repo of yours with one small issue, and write what happened in `docs/README.md` |
-| 2 | **Clear abandoned stations** | Antigravity leaves `subagent-…` worktrees behind when a session ends; `/close-kitchen` only clears branches named `<number>-<slug>` | `skills/close-kitchen/scripts/prune-stations.py`: add the case, with a test in its `selftest()` |
-| 3 | **A run report** | Nobody knows what a run cost or how long each ticket took | A new skill that reads the handoff notes and `gh` and prints one line per ticket |
-| 4 | **A ticket board** | GitHub issues are the only board; there is no view of "planned, building, tasting, done" | Labels on the issue, set by the sous chef at each tagged message (`agents/sous-chef.md`) |
-| 5 | **More roles** | Three roles today. A new one should be added only when a failure asks for it | A new file in `agents/`: for example a *commis* that looks things up in the repo's docs before a cook asks a question |
-| 6 | **Cooks with a memory** | A cook starts fresh on every issue and relearns the repo each time | A notes file per repo, in `.git/brigade-kitchen/`, that every cook reads first and appends to last |
-| 7 | **A live window** | You cannot see every cook at work in one place | Antigravity plugins can ship a side panel (a *sidecar*). Show each station, its stage and its last message |
-| 8 | **The kitchen cooks itself** | Every fix to a prompt or a script is a ticket the kitchen could take | Install the plugin inside its own repo, file an issue here, open the kitchen and let a cook build it |
-| 9 | **Other trackers** | Tickets are GitHub issues only | Put the `gh issue` calls behind one script, then add GitLab or Jira beside it |
+| 👤 | **Head chef** (you) | Pick issues, answer the hard questions, merge | |
+| 🧑‍🍳 | **Sous chef** | Runs the line and talks to you | No |
+| 🔪 | **Line cook** | Builds one issue on its own branch | Yes |
+| 👅 | **Taster** | Reviews the branch and re-runs the tests | No |
 
-Found something that breaks? That is the most useful contribution of all. The habit this project
-runs on: unblock the run by hand once, then fix the prompt, skill or script so it cannot happen the
-same way again, and open a pull request with that fix.
+## How one issue moves
 
-## Contributing
+```mermaid
+sequenceDiagram
+    actor You
+    participant S as Sous chef
+    participant C as Line cook
+    participant T as Taster
+    You->>S: cook issue 12
+    S->>C: start in your own worktree
+    C->>S: [plan]
+    S->>C: [approved]
+    Note over C: builds and commits locally
+    C->>S: [handoff]
+    S->>T: review this branch
+    T->>S: pass or fail
+    S->>C: [go]
+    C->>S: [done] pull request link
+    S->>You: pull request to merge
+```
 
-1. Fork the repo and make a branch from `trunk`, named `<issue number>-<short-slug>`.
-2. Change one thing. Run `bash scripts/check.sh`; it must end with `PASS`.
-3. Open a pull request against `trunk`. Say what you saw before, what you changed and how you
-   checked it.
+A cook that hits a real choice sends `[gate]`, and the question comes to you with a recommended
+answer. A failed review sends `[fix]` back to the cook.
 
-[CONTRIBUTING.md](CONTRIBUTING.md) has the rules for agent files and scripts, and
-[AGENTS.md](AGENTS.md) is the same thing written for a coding agent working on this repo.
+## What keeps it safe
 
-## Related
+- 🗂️ **One folder per cook.** Each works in its own git worktree, so two agents never overwrite each other.
+- ✅ **The tests run first.** Once, in a fresh worktree, before any cook starts.
+- 🚫 **No force-push.** A hook catches the command and asks you.
+- 🔀 **You merge.** Agents open pull requests. Nobody merges but you.
+- 📝 **Notes survive a restart.** Say `handoff` before you clear a session.
 
-The same idea as a Claude Code plugin:
-[claude-code-brigade](https://github.com/mhmzdev/claude-code-brigade).
+How each rule works is in the [guide](docs/guide.md).
 
-## Licence
+## Build on it
 
-MIT
+Left out on purpose, so the first version could work. Each is a project you can take, easiest first.
+
+| | Project | Start in |
+|---|---|---|
+| 🟢 | **See the last step work**: run it on your repo and report what happened | `docs/README.md` |
+| 🟢 | **Clear abandoned stations** that Antigravity leaves behind | `skills/close-kitchen/scripts/prune-stations.py` |
+| 🟢 | **A run report**: what each ticket cost and how long it took | a new skill |
+| 🟡 | **A ticket board**: labels for planned, building, tasting, done | `agents/sous-chef.md` |
+| 🟡 | **A new role**, such as a helper that looks things up before a cook asks | a new file in `agents/` |
+| 🟡 | **Cooks with a memory**: notes every cook reads first and adds to last | `agents/line-cook.md` |
+| 🔴 | **A live window**: a side panel showing every cook at work | a plugin sidecar |
+| 🔴 | **The kitchen cooks itself**: file an issue here and let a cook build it | this repo |
+| 🔴 | **Other trackers**: GitLab or Jira beside GitHub | `skills/open-kitchen/` |
+
+To contribute: fork, branch from `trunk`, run `bash scripts/check.sh` until it says `PASS`, and open
+a pull request. The rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Found something that breaks? Unblock it by hand once, then fix the prompt or script so it cannot
+happen again. That fix is the best pull request you can send.
+
+## Status
+
+Early. Seen working in Antigravity: the plugin loads, the kitchen opens, two cooks start in
+parallel and a cook's question reaches you. Not seen yet: the push and pull request at the end, and
+a handoff across a restart. The full list is in [docs/README.md](docs/README.md).
+
+## More
+
+- [Guide](docs/guide.md): install paths, what your repo needs, handoff, worktrees, the hook
+- [Notes and decisions](docs/README.md): what has been observed, and why it is built this way
+- [claude-code-brigade](https://github.com/mhmzdev/claude-code-brigade): the same idea as a Claude Code plugin
+
+MIT licence.
